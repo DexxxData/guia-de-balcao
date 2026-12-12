@@ -31,11 +31,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--pri);outline-offset
 .top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
 .logo{width:30px;height:30px;flex:none}
 .top b{font-size:17px;white-space:nowrap}.top span{font-size:13px;color:var(--mute);margin-left:auto;text-align:right}
-@media(max-width:480px){.top span{display:none}}
+@media(max-width:480px){.top span{display:none}.top #inst{margin-left:auto}}
 </style>
 <header class="top"><div class="wrap">
 <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="9" width="28" height="14" rx="7" fill="var(--pri)" transform="rotate(-35 16 16)"/><path d="M16 16 L23.6 10.7 A7 7 0 0 1 27.6 21.2 L20 26.5Z" fill="var(--am)" transform="rotate(0)"/></svg>
-<b>Guia de balcão</b><span>Referência rápida. Confira sempre a bula.</span>
+<b>Guia de balcão</b><span>Referência rápida. Confira sempre a bula.</span><button id="inst" class="btn" hidden style="min-height:38px;padding:0 12px;font-size:14px">Instalar</button>
 </div></header>
 
 <style>
@@ -513,6 +513,7 @@ document.addEventListener('click',e=>{
  if(t.id==='hx'){st.hist=[];save();renderMais();return}
 });
 window.addEventListener('hashchange',route);
+let dp=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#inst').hidden=false});$('#inst').addEventListener('click',async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('#inst').hidden=true});window.addEventListener('appinstalled',()=>{$('#inst').hidden=true});
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 route();
 }
