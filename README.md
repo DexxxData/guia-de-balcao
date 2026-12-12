@@ -10,8 +10,8 @@ App web instalável (PWA) de consulta rápida para o balcão da farmácia.
 
 **App:** https://dexxxdata.github.io/guia-de-balcao/
 
-## Instalar no Android
-Abra o link do app no Chrome, toque em ⋮ e depois em "Instalar app".
+## Instalar no Android (Brave)
+Abra o link do app no Brave e toque no botão "Instalar" no topo do app. Se ele não aparecer, use o menu ⋮ e depois "Adicionar à tela inicial".
 
 ## Aviso
 Ferramenta de apoio ao farmacêutico. Não substitui prescrição, bula do fabricante nem julgamento clínico.
