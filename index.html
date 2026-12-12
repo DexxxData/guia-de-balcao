@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia de balcão</title>
+<meta name="claude:search" content="Aplicativo de consulta rápida para o balcão da farmácia: digite um fármaco e veja dose adulta, dose pediátrica por peso, conversão para mL e gotas e dose máxima diária. Inclui verificador de interações, guia de receitas controladas da Portaria 344/98 com SNCR, quiz de estudo, favoritos, histórico e sinais de alerta para encaminhamento. Visual limpo em azul ultramarino, estilo bulário de bolso.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d2bd8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico, direto, de balcão. IDEA: bulário de bolso com régua de dose. PICTURE: o cartão azul da calculadora com o resultado grande. COLOUR and TYPE: branco, tinta escura, ultramarino dominante, cores reais das receitas como acento; Spectral nos nomes, Inter no resto. LAYOUT: app de uma coluna com barra inferior, duas colunas acima de 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0f16);--ink:light-dark(#14161c,#e8eaf2);--mute:light-dark(#5a6070,#9aa1b4);--line:light-dark(#e2e4ec,#252a38);--soft:light-dark(#f3f4fb,#161a26);--pri:light-dark(#1d2bd8,#3442e6);--pri2:light-dark(#dfe2ff,#232a66);--on:#fff;--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#9a5b00,#ffc266);--ok:light-dark(#1f6f43,#7fd6a5);--am:#f2c12e;--az:#2c64e3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px}h3{font-size:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,16px)}
+.mute{color:var(--mute)}.sm{font-size:14px}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.scroll>*{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.logo{width:30px;height:30px;flex:none}
+.top b{font-size:17px;white-space:nowrap}.top span{font-size:13px;color:var(--mute);margin-left:auto;text-align:right}
+@media(max-width:480px){.top span{display:none}}
+</style>
+<header class="top"><div class="wrap">
+<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="9" width="28" height="14" rx="7" fill="var(--pri)" transform="rotate(-35 16 16)"/><path d="M16 16 L23.6 10.7 A7 7 0 0 1 27.6 21.2 L20 26.5Z" fill="var(--am)" transform="rotate(0)"/></svg>
+<b>Guia de balcão</b><span>Referência rápida. Confira sempre a bula.</span>
+</div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{padding-top:8px}
+.hero h1{font-size:clamp(30px,6vw,44px);margin:8px 0 14px}
+.q{position:relative}
+.q input{width:100%;height:56px;border:2px solid var(--ink);border-radius:14px;padding:0 16px 0 48px;font-size:19px;background:var(--bg)}
+.q svg{position:absolute;left:15px;top:17px;width:22px;height:22px}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{margin:14px 0 6px}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:13px 2px;min-height:56px}
+.row b{display:block;font-size:17px;font-weight:600}.row small{display:block;color:var(--mute);font-size:13px}
+.row .go{margin-left:auto;color:var(--mute);flex:none}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.t-mip{background:transparent}.t-atm{background:#fff2d9;color:#6b3f00;border-color:#f0d39a}.t-a{background:var(--am);color:#3a2c00;border-color:#d9a900}.t-b{background:var(--az);color:#fff;border-color:var(--az)}.t-c{background:#fff;color:#222;border-color:#999}.t-g{background:#ffe1ea;color:#7a1033;border-color:#f3b2c4}
+.empty{padding:28px 0;color:var(--mute)}
+.quick{margin-top:18px}
+</style>
+<main>
+<section class="view wrap hero" id="v-buscar">
+<h1>Qual fármaco?</h1>
+<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+<input id="q" type="search" placeholder="Ex.: dipirona, amoxicilina, Tylenol" autocomplete="off" aria-label="Buscar fármaco"></label>
+<div class="scroll chips" id="cls"></div>
+<div id="quick" class="quick"></div>
+<ul class="list" id="res"></ul>
+<p class="sm mute" style="margin-top:18px"><b id="nd"></b> fichas completas com doses e <b id="nc"></b> substâncias da lista CMED de dezembro de 2026 (marcas, apresentações, classe e tarja). Doses de referência de bulas e literatura; prescrição e bula do fabricante prevalecem.</p>
+</section>
+
+<style>
+.back{border:0;background:none;padding:8px 0;color:var(--pri);font-weight:600;min-height:44px}
+.fh{display:flex;gap:12px;align-items:flex-start;margin:4px 0 12px}
+.fh h1{font:600 clamp(32px,6.5vw,48px)/1.05 Spectral,Georgia,serif}
+.star{margin-left:auto;flex:none;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:22px}
+.star.on{background:var(--am);border-color:#d9a900;color:#3a2c00}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.calc{background:var(--pri);color:var(--on);border-radius:20px;padding:18px;display:grid;gap:14px;box-shadow:0 10px 30px -12px color-mix(in srgb,var(--pri) 70%,transparent)}
+.calc label{font-size:13px;font-weight:600;opacity:.9;display:block;margin-bottom:4px}
+.calc input{width:100%;height:50px;border-radius:12px;border:0;padding:0 14px;font-size:20px;font-weight:600;background:#fff;color:#111}
+.cin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pres{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.pres button{flex:none;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;padding:0 12px;min-height:40px;font-size:14px}
+.pres button.on{background:#fff;color:var(--pri);font-weight:700}
+.out{background:rgba(255,255,255,.12);border-radius:14px;padding:14px}
+.big{font-size:clamp(32px,8vw,52px);font-weight:700;line-height:1.05;letter-spacing:-.02em;white-space:normal}
+.out p{margin:6px 0 0}.out .s{font-size:15px;opacity:.92}
+.out .warn{background:#fff;color:#7a1d16;border-radius:10px;padding:10px 12px;font-weight:600}
+.out .note{font-size:13px;opacity:.85}
+.at{width:100%;border-collapse:collapse;font-size:15px}.at td{padding:7px 4px;border-top:1px solid rgba(255,255,255,.25);vertical-align:top}.at tr.hit td{background:rgba(255,255,255,.18);font-weight:700}
+.grid2{display:grid;gap:14px;margin-top:16px}
+@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}.fwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.card p{margin:4px 0}
+.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 10px;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--pri);flex:none}
+.al{margin:0;padding-left:18px}.al li{margin:4px 0}
+.disc{font-size:13px;color:var(--mute);margin-top:16px}
+.ix{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+</style>
+<section class="view wrap" id="v-ficha"></section>
+
+<style>
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sel .chip{display:inline-flex;align-items:center;gap:6px}
+.sug{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sug:empty{display:none}
+.sug button{width:100%;text-align:left;background:var(--bg);border:0;border-bottom:1px solid var(--line);padding:12px 14px;min-height:46px}
+.ir{border-left:5px solid var(--line);padding:12px 14px;border-radius:12px;background:var(--soft);margin:10px 0}
+.ir.s0,.ir.s1{border-left-color:var(--bad)}.ir.s2{border-left-color:var(--warn)}.ir.s3{border-left-color:var(--ok)}
+.sev{font-weight:700;font-size:13px}.s0 .sev,.s1 .sev{color:var(--bad)}.s2 .sev{color:var(--warn)}.s3 .sev{color:var(--ok)}
+.ir p{margin:4px 0;font-size:15px}
+</style>
+<section class="view wrap" id="v-inter">
+<h1 style="font-size:clamp(28px,5vw,40px);margin:8px 0 6px">Interações</h1>
+<p class="mute" style="margin:0 0 12px">Adicione dois ou mais fármacos. O app cruza todos os pares.</p>
+<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+<input id="iq" type="search" placeholder="Adicionar fármaco" autocomplete="off" aria-label="Adicionar fármaco"></label>
+<ul class="sug" id="isug"></ul>
+<div class="sel" id="isel"></div>
+<div id="ires"></div>
+<p class="disc">Lista com as interações de maior relevância prática no balcão. Ausência de alerta não significa ausência de interação: consulte base completa (ex.: bula, Micromedex, Lexicomp) em casos complexos.</p>
+</section>
+
+<style>
+.lc{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:12px 0}
+.lc header{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sw{width:34px;height:44px;border-radius:5px;border:1px solid #888;flex:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.lc header b{font-size:18px}.lc header small{display:block;color:var(--mute)}
+.lc dl{padding:12px 14px;margin:0}
+.lc.hit{outline:3px solid var(--pri)}
+.ck{list-style:none;padding:0;margin:0}.ck li{border-top:1px solid var(--line)}
+.ck label{display:flex;gap:12px;padding:11px 2px;align-items:flex-start;min-height:44px}
+.ck input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--pri)}
+details{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+details ul{padding-left:18px}details li{margin:6px 0}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:12px;padding:0 16px;min-height:44px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink)}
+</style>
+<section class="view wrap" id="v-contr">
+<h1 style="font-size:clamp(28px,5vw,40px);margin:8px 0 6px">Receitas controladas</h1>
+<p class="mute" style="margin:0 0 12px">Portaria SVS/MS 344/98 e atualizações, RDC 471/2021, RDC 973/2025 e RDC 1.000/2025.</p>
+<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+<input id="cq" type="search" placeholder="Substância: clonazepam, tramadol..." autocomplete="off" aria-label="Buscar substância controlada"></label>
+<ul class="list" id="cres"></ul>
+<div class="scroll chips" id="cfil"></div>
+<div id="lists"></div>
+<details><summary>Checklist do balcão antes de dispensar</summary><ul class="ck" id="chk"></ul><p><button class="btn ghost" id="chkx">Limpar checklist</button></p></details>
+<details><summary>SNCR e receitas eletrônicas: o que vale agora</summary><ul id="sncr"></ul></details>
+<p class="disc">Amostra das substâncias mais vistas em drogaria. A relação completa está na RDC de atualização vigente do Anexo I da Portaria 344/98. Regras locais da vigilância sanitária podem complementar.</p>
+</section>
+
+<style>
+.qz{border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:10px}
+.qz h2{font-size:20px;line-height:1.3;margin:6px 0 14px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:12px 14px;margin:8px 0;min-height:48px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--bg))}.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.bar{height:6px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
+</style>
+<section class="view wrap" id="v-estudo">
+<h1 style="font-size:clamp(28px,5vw,40px);margin:8px 0 6px">Estudo</h1>
+<p class="mute" style="margin:0">Questões e casos de balcão com explicação.</p>
+<div id="quiz"></div>
+</section>
+
+<style>
+.fc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fc label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
+.fc input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:17px;background:var(--bg)}
+.fout{margin-top:12px;background:var(--soft);border-radius:14px;padding:14px;font-size:16px}
+.fout b{font-size:24px}
+.alarm li{margin:8px 0}
+</style>
+<section class="view wrap" id="v-mais">
+<h1 style="font-size:clamp(28px,5vw,40px);margin:8px 0 12px">Mais</h1>
+<div class="grid2" style="margin-top:0">
+<div class="card"><h3>Favoritos</h3><ul class="list" id="favs"></ul></div>
+<div class="card"><h3>Histórico <button class="chip" id="hx" style="margin-left:auto">Limpar</button></h3><ul class="list" id="hist"></ul></div>
+</div>
+<div class="card" style="margin-top:14px"><h3>Calculadora livre</h3>
+<div class="fc">
+<div><label for="f1">Peso (kg)</label><input id="f1" inputmode="decimal"></div>
+<div><label for="f2">Dose (mg/kg)</label><input id="f2" inputmode="decimal"></div>
+<div><label for="f3">Concentração (mg/mL)</label><input id="f3" inputmode="decimal"></div>
+<div><label for="f4">Gotas por mL (opcional)</label><input id="f4" inputmode="decimal"></div>
+<div><label for="f5">Doses por dia (opcional)</label><input id="f5" inputmode="decimal"></div>
+<div><label for="f6">Dose máx. (mg, opcional)</label><input id="f6" inputmode="decimal"></div>
+</div>
+<div class="fout" id="fout">Preencha peso, dose e concentração.</div>
+</div>
+<details open><summary>Quando encaminhar ao médico</summary><ul class="alarm" id="alarm"></ul></details>
+<details><summary>Perguntas-chave antes de indicar um MIP</summary><ul id="ask"></ul></details>
+<details><summary>Fontes e atualização</summary><ul id="src"></ul></details>
+<p class="disc">Ferramenta de apoio ao farmacêutico. Não substitui prescrição, bula do fabricante nem julgamento clínico. Regras regulatórias conferidas em fontes oficiais até dezembro de 2026.</p>
+</section>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:60px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600}
+.nav a svg{width:24px;height:24px}
+.nav a.on{color:var(--pri)}
+</style>
+<nav class="nav" aria-label="Seções"><div>
+<a href="#buscar" data-v="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>Buscar</a>
+<a href="#interacoes" data-v="interacoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>Interações</a>
+<a href="#controlados" data-v="controlados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Controlados</a>
+<a href="#estudo" data-v="estudo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Estudo</a>
+<a href="#mais" data-v="mais"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Mais</a>
+</div></nav>
+
+<script src="farmacos.js"></script>
+<script src="cmed.js"></script>
+<script>
+{
+const D=window.FARMACOS||[];
+const C=window.CMED||[];const CM={};C.forEach(x=>{if(x.d)(CM[x.d]=CM[x.d]||[]).push(x)});const CS=C.filter(x=>!x.d);
+D.forEach(d=>{const l=CM[d.id]||[];d.x=l.map(x=>x.n+' '+x.b).join(' ')});
+const X=[{id:'alcool',n:'Álcool',t:['alcool']},{id:'rifampicina',n:'Rifampicina',t:['indutor']}];
+const SV=['Contraindicada','Grave','Moderada','Leve'];
+const R=[
+['anticoag','aine',1,'Sangramento, sobretudo digestivo.','Efeito antiplaquetário e lesão de mucosa somados à anticoagulação.','Evitar. Preferir paracetamol em dose moderada.'],
+['anticoag','aas',1,'Sangramento.','Inibição plaquetária somada à anticoagulação.','Só com indicação médica explícita e monitoramento.'],
+['anticoag','cyp2c9',1,'Aumento do INR e sangramento.','Inibição do CYP2C9 reduz o metabolismo da S-varfarina.','Evitar ou monitorar INR de perto.'],
+['anticoag','indutor',1,'Redução do INR e risco trombótico.','Indução enzimática acelera o metabolismo da varfarina.','Monitorar INR ao iniciar ou suspender.'],
+['anticoag','paracetamol',2,'Aumento do INR com uso regular acima de 2 g/dia.','Interferência no ciclo da vitamina K atribuída a metabólito.','Uso ocasional é aceitável; uso contínuo, monitorar INR.'],
+['nitrato','ipde5',0,'Hipotensão grave.','Ambos aumentam GMPc e vasodilatação.','Não associar. Intervalo mínimo conforme bula do IPDE5.'],
+['serot','serot',1,'Síndrome serotoninérgica (agitação, tremor, hipertermia).','Aumento somado de serotonina na fenda sináptica.','Evitar ou usar com monitoramento e orientação ao paciente.'],
+['isrs','aine',2,'Sangramento digestivo.','ISRS/IRSN depletam serotonina plaquetária; AINE lesa mucosa.','Considerar gastroproteção; preferir paracetamol.'],
+['isrs','aas',2,'Sangramento digestivo.','ISRS/IRSN reduzem agregação plaquetária.','Orientar sinais de sangramento.'],
+['isrs','anticoag',1,'Sangramento.','Efeito antiplaquetário dos ISRS/IRSN somado ao anticoagulante.','Monitorar INR e sinais de sangramento.'],
+['bzd','opioide',1,'Sedação profunda e depressão respiratória.','Depressão aditiva do SNC.','Evitar; se necessário, menores doses e vigilância.'],
+['opioide','alcool',1,'Depressão respiratória.','Depressão aditiva do SNC.','Não ingerir álcool.'],
+['depsnc','alcool',1,'Sedação intensa e prejuízo psicomotor.','Depressão aditiva do SNC.','Não ingerir álcool; não dirigir.'],
+['depsnc','depsnc',2,'Sedação aditiva.','Depressão somada do SNC.','Cautela em idosos; orientar risco de queda.'],
+['dissulf','alcool',1,'Reação tipo dissulfiram: rubor, náusea, taquicardia.','Atribuída à inibição da aldeído desidrogenase.','Evitar álcool durante e por 24 a 72 h após.'],
+['estatina3a4','inib3a4',1,'Miopatia e rabdomiólise.','Inibição do CYP3A4 eleva a estatina.','Sinvastatina: suspender durante o curso. Atorvastatina: dose baixa.'],
+['ieca','aine',2,'Piora da função renal e menor controle pressórico.','AINE reduz prostaglandinas renais.','Evitar uso prolongado; atenção com diurético associado.'],
+['bra','aine',2,'Piora da função renal e menor controle pressórico.','AINE reduz prostaglandinas renais.','Evitar uso prolongado; atenção com diurético associado.'],
+['ieca','poupk',1,'Hipercalemia.','Redução de aldosterona somada à retenção de potássio.','Monitorar potássio e função renal.'],
+['bra','poupk',1,'Hipercalemia.','Redução de aldosterona somada à retenção de potássio.','Monitorar potássio e função renal.'],
+['litio','aine',1,'Intoxicação por lítio.','Redução da depuração renal do lítio.','Evitar; se necessário, dosar litemia.'],
+['litio','tiazidico',1,'Intoxicação por lítio.','Maior reabsorção tubular de lítio.','Evitar ou ajustar com litemia.'],
+['litio','ieca',1,'Intoxicação por lítio.','Redução da depuração renal.','Monitorar litemia.'],
+['litio','bra',1,'Intoxicação por lítio.','Redução da depuração renal.','Monitorar litemia.'],
+['levo','cation',2,'Hipotireoidismo por menor absorção.','Formação de complexos no trato digestivo.','Separar por pelo menos 4 h.'],
+['levo','ibp',3,'Leve redução da absorção.','Menor acidez gástrica.','Monitorar TSH.'],
+['quinolona','cation',2,'Falha terapêutica.','Quelação com cátions di e trivalentes.','Tomar o antibiótico 2 h antes ou 6 h depois.'],
+['aco','indutor',1,'Falha contraceptiva.','Indução do CYP3A4 acelera o metabolismo hormonal.','Usar método adicional durante e até 28 dias após.'],
+['clopi','cyp2c19inib',2,'Menor efeito antiplaquetário.','Omeprazol inibe CYP2C19, que ativa o clopidogrel.','Preferir pantoprazol.'],
+['qt','qt',2,'Prolongamento do QT e arritmia.','Efeito somado sobre a repolarização.','Evitar em cardiopatas, hipocalemia e idosos.'],
+['metformina','alcool',2,'Acidose lática e hipoglicemia.','Álcool altera metabolismo do lactato.','Evitar consumo excessivo.'],
+['paracetamol','alcool',2,'Hepatotoxicidade.','Etanol induz CYP2E1 e reduz glutationa.','Etilistas: dose máxima menor.'],
+['antidopa','antidopa',2,'Reações extrapiramidais.','Bloqueio dopaminérgico somado.','Não associar.'],
+['corticoide','aine',2,'Úlcera e sangramento digestivo.','Lesão de mucosa somada.','Considerar gastroproteção.'],
+['aas','aine',2,'Mais risco digestivo; ibuprofeno pode reduzir o efeito cardioprotetor do AAS.','Competição pelo sítio da COX-1 plaquetária.','Tomar AAS 30 min antes do ibuprofeno; evitar uso regular.'],
+['doac','aine',1,'Sangramento.','Efeito antiplaquetário e lesão de mucosa somados ao anticoagulante.','Evitar. Preferir paracetamol.'],
+['doac','aas',1,'Sangramento.','Inibição plaquetária somada à anticoagulação.','Só com indicação médica explícita.'],
+['doac','indutor',1,'Redução do anticoagulante e risco trombótico.','Indução de CYP3A4 e glicoproteína P.','Evitar a associação.'],
+['doac','inib3a4',2,'Aumento do anticoagulante e sangramento.','Inibição de CYP3A4 e glicoproteína P.','Discutir com o prescritor; orientar sinais de sangramento.'],
+['doac','isrs',2,'Sangramento.','Efeito antiplaquetário dos ISRS/IRSN.','Orientar sinais de sangramento.'],
+['estatina','genfib',1,'Miopatia e rabdomiólise.','Genfibrozila inibe a glicuronidação e o OATP1B1 das estatinas.','Evitar; se precisar de fibrato, preferir fenofibrato.'],
+['tetra','cation',2,'Falha terapêutica.','Quelação com cátions di e trivalentes.','Separar por 2 a 3 h.'],
+['alfa','ipde5',2,'Hipotensão postural.','Vasodilatação somada.','Paciente estável no alfabloqueador; iniciar IPDE5 em dose baixa.'],
+['triptano','isrs',2,'Síndrome serotoninérgica (rara).','Agonismo serotoninérgico somado.','Associação usual; orientar sintomas de alerta.'],
+['bisfos','cation',2,'Absorção do bisfosfonato muito reduzida.','Quelação no trato digestivo.','Alendronato em jejum; cálcio e antiácidos em outro horário.'],
+['valproato','lamotrigina',1,'Aumento da lamotrigina e risco de reações cutâneas graves.','Valproato inibe a glicuronidação da lamotrigina.','Titulação mais lenta com doses menores de lamotrigina.'],
+['colchicina','inib3a4',1,'Toxicidade da colchicina, potencialmente fatal.','Inibição de CYP3A4 e glicoproteína P.','Evitar, sobretudo com insuficiência renal ou hepática.'],
+['digoxina','amiodarona',1,'Intoxicação digitálica.','Amiodarona reduz a depuração da digoxina.','Reduzir digoxina em cerca de 50% e monitorar.'],
+['aine','aine',2,'Toxicidade digestiva e renal sem ganho analgésico.','Efeitos somados.','Não associar dois AINE.']
+];
+const LS=[
+{k:'A',sw:'var(--am)',n:'Listas A1, A2 e A3',r:'Notificação de Receita A (amarela)',v:'30 dias',q:'Até 30 dias de tratamento',i:'Até 5 ampolas',e:'Morfina, metadona, oxicodona, fentanil (A1); codeína e tramadol (A2); metilfenidato, lisdexanfetamina (A3).',o:'Adendo A2: preparações de codeína e de tramadol com até 100 mg por unidade usam Receita de Controle Especial em 2 vias.'},
+{k:'B1',sw:'var(--az)',n:'Lista B1 (psicotrópicos)',r:'Notificação de Receita B (azul)',v:'30 dias',q:'Até 60 dias de tratamento',i:'Até 5 ampolas',e:'Clonazepam, alprazolam, diazepam, bromazepam, lorazepam, midazolam, zolpidem, fenobarbital, modafinila.',o:'Zolpidem exige Notificação B em qualquer dose desde 01/08/2024.'},
+{k:'B2',sw:'var(--az)',n:'Lista B2 (anorexígenos)',r:'Notificação de Receita B2 (azul)',v:'30 dias',q:'Até 30 dias de tratamento',i:'Não se aplica',e:'Sibutramina, anfepramona, femproporex, mazindol.',o:'Sibutramina: Termo de Responsabilidade do Prescritor.'},
+{k:'C1',sw:'#fff',n:'Lista C1 (outras controladas)',r:'Receita de Controle Especial, 2 vias (branca)',v:'30 dias',q:'Até 60 dias; anticonvulsivantes e antiparkinsonianos até 6 meses',i:'Até 5 ampolas',e:'Antidepressivos, antipsicóticos, anticonvulsivantes, lítio, biperideno.',o:'1ª via retida na farmácia, 2ª devolvida ao paciente.'},
+{k:'C2',sw:'#fff',n:'Lista C2 (retinoides)',r:'Notificação de Receita Especial para retinoides (branca) + Termo de Consentimento',v:'30 dias',q:'Até 30 dias de tratamento',i:'Não se aplica',e:'Isotretinoína, acitretina, tretinoína oral.',o:'Uso tópico segue o adendo próprio da lista.'},
+{k:'C3',sw:'#fff',n:'Lista C3 (imunossupressores)',r:'Notificação de Receita de Talidomida',v:'20 dias',q:'Até 30 dias de tratamento',i:'Não se aplica',e:'Talidomida, lenalidomida, pomalidomida.',o:'Dispensação restrita conforme RDC 11/2011 e programas específicos.'},
+{k:'C5',sw:'#fff',n:'Lista C5 (anabolizantes)',r:'Receita de Controle Especial, 2 vias',v:'30 dias',q:'Até 60 dias de tratamento',i:'Até 5 ampolas',e:'Testosterona, nandrolona, oxandrolona, gestrinona.',o:''},
+{k:'ATM',sw:'#ffe7b8',n:'Antimicrobianos (RDC 471/2021)',r:'Receita comum em 2 vias, com retenção',v:'10 dias',q:'Conforme posologia; uso contínuo até 90 dias se indicado na receita',i:'Conforme receita',e:'Amoxicilina, azitromicina, cefalexina, ciprofloxacino, metronidazol.',o:'CPF do paciente não é exigido nesta categoria.'},
+{k:'GLP-1',sw:'#ffd6e2',n:'Agonistas de GLP-1 (RDC 973/2025)',r:'Receita em 2 vias, com retenção',v:'90 dias',q:'Conforme posologia prescrita',i:'Não se aplica',e:'Semaglutida, liraglutida, dulaglutida, tirzepatida, exenatida, lixisenatida.',o:'Escrituração no SNGPC. Em vigor desde 23/06/2025.'}
+];
+const SS=[['morfina','A'],['metadona','A'],['oxicodona','A'],['fentanil','A'],['petidina','A'],['tapentadol','A'],['codeína','A'],['tramadol','A'],['metilfenidato','A'],['lisdexanfetamina','A'],['clonazepam','B1'],['alprazolam','B1'],['diazepam','B1'],['bromazepam','B1'],['lorazepam','B1'],['midazolam','B1'],['clobazam','B1'],['zolpidem','B1'],['fenobarbital','B1'],['modafinila','B1'],['sibutramina','B2'],['anfepramona','B2'],['femproporex','B2'],['mazindol','B2'],['amitriptilina','C1'],['nortriptilina','C1'],['fluoxetina','C1'],['sertralina','C1'],['paroxetina','C1'],['citalopram','C1'],['escitalopram','C1'],['venlafaxina','C1'],['duloxetina','C1'],['bupropiona','C1'],['mirtazapina','C1'],['trazodona','C1'],['carbamazepina','C1'],['oxcarbazepina','C1'],['ácido valproico','C1'],['lamotrigina','C1'],['topiramato','C1'],['gabapentina','C1'],['pregabalina','C1'],['haloperidol','C1'],['quetiapina','C1'],['risperidona','C1'],['olanzapina','C1'],['aripiprazol','C1'],['lítio','C1'],['biperideno','C1'],['isotretinoína','C2'],['acitretina','C2'],['talidomida','C3'],['lenalidomida','C3'],['testosterona','C5'],['nandrolona','C5'],['oxandrolona','C5'],['amoxicilina','ATM'],['azitromicina','ATM'],['cefalexina','ATM'],['ciprofloxacino','ATM'],['semaglutida','GLP-1'],['liraglutida','GLP-1'],['tirzepatida','GLP-1'],['dulaglutida','GLP-1'],['exenatida','GLP-1'],['lixisenatida','GLP-1'],['fenitoína','C1'],['clozapina','C1'],['desvenlafaxina','C1'],['zolpidem','B1']].filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i);
+const CK=['Tipo de receituário compatível com a lista da substância','Prescritor identificado: nome, conselho e número, endereço, assinatura','Paciente: nome completo, endereço e CPF (obrigatório nos receituários da Portaria 344 pela RDC 1.000/2025)','Medicamento pela DCB, concentração, forma, quantidade (por extenso nas notificações) e posologia','Data de emissão e validade dentro do prazo','Quantidade dentro do limite de tratamento da lista','Notificação: numeração SNCR válida e ainda não utilizada','Receita eletrônica: documento nato-digital, assinatura válida, status consultado e utilização registrada no SNCR','Comprador: nome, documento, endereço, telefone e CPF','Sem rasuras, legível; retenção da via correta','Registro no SNGPC e anotação no verso: quantidade, lote, data, farmacêutico'];
+const SN=['Numeração das notificações gerada pelo SNCR, com validade nacional (uso obrigatório desde 01/07/2025).','RDC 1.000/2025: novos modelos físicos de NR e RCE para novas impressões; receituários já impressos continuam válidos.','Notificações de Receita eletrônicas (A, B, B2, retinoides, talidomida) passam a ser possíveis a partir de 30/09/2026, integradas ao SNCR.','RCE e receitas sujeitas à retenção (RET): período de transição para o SNCR prorrogado até 03/03/2027.','Receita eletrônica válida é nato-digital e integrada ao SNCR. PDF escaneado ou foto da receita não vale.','Prescrição eletrônica não é obrigatória: o receituário físico continua aceito.','CPF do paciente obrigatório nos receituários de controlados, exceto antimicrobianos e GLP-1.'];
+const AL=['Febre em bebê abaixo de 3 meses.','Febre por mais de 3 dias, ou com manchas que não somem à pressão, rigidez de nuca, sonolência excessiva ou convulsão.','Falta de ar, chiado intenso, lábios arroxeados.','Dor no peito com suor, falta de ar ou irradiação para braço ou mandíbula: SAMU 192.','Face torta, fraqueza de um lado do corpo, fala alterada: SAMU 192.','Desidratação: boca seca, pouca ou nenhuma urina, choro sem lágrimas, prostração.','Diarreia com sangue, com febre alta ou por mais de 14 dias; vômitos que impedem hidratação.','Dor de cabeça súbita e muito intensa, ou com alteração neurológica.','Dor abdominal intensa ou localizada, abdome rígido.','Gestante com sangramento, dor, perda de líquido, inchaço súbito ou menos movimentos do bebê.','Pressão muito alta com sintomas (dor no peito, falta de ar, alteração visual).','Reação alérgica com inchaço de lábios, língua ou garganta, ou falta de ar.','Sintomas que não melhoram no prazo da bula do MIP.','Tosse por mais de 3 semanas, perda de peso sem explicação, sangue no escarro.','Suspeita de intoxicação: Disque-Intoxicação 0800 722 6001.','Sofrimento emocional ou risco à vida: CVV 188 ou SAMU 192.'];
+const AK=['Para quem é o medicamento? Idade e peso.','Quais sintomas, desde quando e com que intensidade?','Já tomou algo? O quê, quanto e com qual resultado?','Usa outros medicamentos de forma contínua?','Tem doenças crônicas (hipertensão, diabetes, rins, fígado, estômago)?','Está grávida ou amamentando?','Tem alergia a algum medicamento?','Há sinal de alarme que exija encaminhamento?'];
+const SRC=[['Anvisa: Cartilha SNCR para farmácias','https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/cartilha_sncr_farmacias_vf.pdf/@@display-file/file'],['Anvisa: Perguntas e respostas RDC 1.000/2025','https://www.gov.br/anvisa/pt-br/centraisdeconteudo/publicacoes/medicamentos/controlados/perguntas-e-respostas-rdc-1000-2025-1-ed.pdf'],['CFF: prorrogação do SNCR até 03/03/2027','https://site.cff.org.br/noticia/Noticias-gerais/30/10/2026/anvisa-prorroga-ate-3-3-2027-prazo-para-adaptacao-ao-sncr'],['CFF: regras para agonistas de GLP-1','https://site.cff.org.br/noticia/Noticias-gerais/16/01/2026/anvisa-estabelece-novas-regras-para-prescricao-e-dispensacao-de-medicamentos-agonistas-de-glp-1'],['Anvisa: zolpidem com Notificação B','https://www.gov.br/anvisa/pt-br/centraisdeconteudo/publicacoes/monitoramento/farmacovigilancia/comunicados-ggmon/comunicado-ggmon-002-2024'],['Anvisa: listas da Portaria 344 (RDC 985/2025)','https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/copy4_of_ResoluodaDiretoriaColegiadaRDCn985de29072025.pdf'],['Anvisa: Bulário eletrônico','https://consultas.anvisa.gov.br/#/bulario/']];
+const Q=[
+{q:'Qual a validade da Notificação de Receita B (azul)?',o:['10 dias','30 dias','60 dias','90 dias'],a:1,e:'30 dias a partir da emissão. A quantidade pode cobrir até 60 dias de tratamento.'},
+{q:'Receita de amoxicilina emitida há 12 dias. O que fazer?',o:['Dispensar normalmente','Dispensar metade','Não dispensar: validade de 10 dias','Dispensar com assinatura do comprador'],a:2,e:'Receitas de antimicrobianos (RDC 471/2021) valem 10 dias.'},
+{q:'Qual a validade da receita de semaglutida?',o:['10 dias','30 dias','60 dias','90 dias'],a:3,e:'Agonistas de GLP-1: 2 vias, retenção e validade de 90 dias (RDC 973/2025).'},
+{q:'Caso: criança de 14 kg com febre. Paracetamol gotas 200 mg/mL. Quantas gotas por dose?',o:['7 gotas','14 gotas','28 gotas','35 gotas'],a:1,e:'Bula: 1 gota/kg (cerca de 13 mg/kg), até 35 gotas por dose e até 5 vezes ao dia.'},
+{q:'Zolpidem 10 mg exige qual receituário?',o:['Receita simples','Receita de Controle Especial','Notificação de Receita B (azul)','Notificação de Receita A'],a:2,e:'Desde 01/08/2024, qualquer dose de zolpidem exige Notificação B.'},
+{q:'Paciente usa isossorbida e pede sildenafila. Qual a conduta?',o:['Dispensar','Orientar intervalo de 2 h','Não dispensar: associação contraindicada','Reduzir dose'],a:2,e:'Nitrato com IPDE5 pode causar hipotensão grave.'},
+{q:'Caso: mãe pede antitérmico para bebê de 2 meses com 38 °C. Conduta?',o:['Dipirona gotas','Paracetamol 1 gota/kg','Encaminhar para avaliação médica','Ibuprofeno'],a:2,e:'Febre abaixo de 3 meses é sinal de alarme. Dipirona é contraindicada abaixo de 3 meses e ibuprofeno abaixo de 6.'},
+{q:'Tramadol 50 mg cápsula: qual receituário?',o:['Notificação A','Receita de Controle Especial em 2 vias','Notificação B','Receita simples'],a:1,e:'Tramadol é da lista A2, mas o adendo leva preparações de até 100 mg por unidade à RCE.'},
+{q:'Caso: paciente com levotiroxina inicia sulfato ferroso. Orientação?',o:['Tomar juntos','Separar por 4 h','Suspender a levotiroxina','Dobrar a levotiroxina'],a:1,e:'Ferro forma complexos e reduz a absorção. Separar por pelo menos 4 h.'},
+{q:'Suspeita de dengue com dor no corpo. Qual analgésico evitar?',o:['Paracetamol','Dipirona','Ibuprofeno','Nenhum'],a:2,e:'AINE e AAS aumentam o risco hemorrágico na dengue.'}
+];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const fmt=(n,d=1)=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const rng=(a,b,d)=>fmt(a,d)===fmt(b,d)?fmt(a,d):fmt(a,d)+' a '+fmt(b,d);
+const num=v=>parseFloat(String(v).replace(',','.'));
+const byId=id=>D.find(d=>d.id===id)||C.find(c=>c.i===id);
+let st={fav:[],hist:[],w:''};
+try{Object.assign(st,JSON.parse(localStorage.getItem('balcao.v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('balcao.v1',JSON.stringify(st))}catch(e){}};
+const rxClass=r=>!r?'':r.startsWith('MIP')?'t-mip':r.startsWith('Anti')?'t-atm':/^A\d/.test(r)?'t-a':/^B/.test(r)?'t-b':/^C/.test(r)?'t-c':r.startsWith('GLP')?'t-g':'';
+const rxShort=r=>!r?'':r.startsWith('Antimicrobiano')?'Antimicrobiano':r.split(':')[0];
+const rowHTML=d=>d.i?`<li><button class="row" data-go="${d.i}"><span><b>${esc(d.n)}</b><small>${esc(d.c)}${d.b?' · '+esc(d.b):''}</small></span><span class="tag">${d.h?'Hospitalar':d.p==='E'?'Especializado':'Não conferida'}</span><span class="go">›</span></button></li>`:`<li><button class="row" data-go="${d.id}"><span><b>${esc(d.n)}</b><small>${esc(d.c)}${d.b?' · '+esc(d.b):''}</small></span>${d.rx?`<span class="tag ${rxClass(d.rx)}">${esc(rxShort(d.rx))}</span>`:''}<span class="go">›</span></button></li>`;
+
+/* busca */
+$('#nd').textContent=D.length;$('#nc').textContent=C.length.toLocaleString('pt-BR');
+const CL=[...new Set(D.map(d=>d.c))];let cf='';
+$('#cls').innerHTML=['Todos',...CL].map(c=>`<button class="chip${c==='Todos'?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+function renderSearch(){
+ const q=norm($('#q').value.trim());
+ let r=D.filter(d=>(!cf||d.c===cf)&&(!q||norm(d.n+' '+d.b+' '+d.c+' '+d.x).includes(q)));
+ r.sort((a,b)=>{const sa=norm(a.n).startsWith(q)?0:1,sb=norm(b.n).startsWith(q)?0:1;return sa-sb||a.n.localeCompare(b.n,'pt')});
+ if(q&&!cf&&q.length>1){const rc=CS.filter(c=>norm(c.n+' '+c.b).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.length-b.n.length).slice(0,60);r=r.concat(rc)}
+ $('#res').innerHTML=r.length?r.map(rowHTML).join(''):`<li class="empty">Nada encontrado para "${esc($('#q').value)}". Tente o princípio ativo ou use a calculadora livre em Mais.</li>`;
+ const rec=st.hist.slice(0,5).map(byId).filter(Boolean);
+ $('#quick').innerHTML=(!q&&rec.length)?`<div class="sm mute" style="margin-bottom:6px">Recentes</div><div class="scroll">${rec.map(d=>`<button class="chip" data-go="${d.id}">${esc(d.n)}</button>`).join('')}</div>`:'';
+}
+
+/* calculadora da ficha */
+let cur=null,pi=0;
+function warnBox(t){return `<div class="warn">${esc(t)}</div>`}
+function calcOut(d,w,gm){
+ const k=d.pd.k,p=d.ap[pi]||d.ap[0];
+ if(!(w>0))return '<p class="s">Informe o peso para calcular.</p>';
+ if(k.t==='band'){
+  const rows=k.rows;if(w<rows[0][0])return warnBox('Peso abaixo da faixa da bula. Não usar sem prescrição.');
+  let r=rows[0];for(const x of rows)if(w>=x[0])r=x;
+  if(w>=r[1]+1&&r===rows[rows.length-1])return warnBox('Peso acima da tabela: considerar dose de adulto.');
+  return `<div class="big">${esc(r[2][pi]||r[2][0])}</div><p class="s">por dose, ${esc(k.f)}</p><p class="s">Máximo diário: ${esc(r[3])}</p><table class="at" style="margin-top:10px">${rows.map(x=>`<tr class="${x===r?'hit':''}"><td>${x[1]>500?fmt(x[0],0)+' kg ou mais':x[0]===0?'até '+fmt(x[1],0)+' kg':fmt(x[0],0)+' a '+fmt(x[1],0)+' kg'}</td><td>${esc(x[2][pi]||x[2][0])}</td></tr>`).join('')}</table>`;
+ }
+ if(k.t==='vol')return `<div class="big">${rng(w*k.k[0],w*k.k[1],0)} mL</div><p class="s">total ${esc(k.f)}, em pequenos goles</p>`;
+ let lo,hi,dmax;
+ if(k.t==='dose'){lo=w*k.k[0];hi=w*k.k[1];if(k.md){lo=Math.min(lo,k.md);hi=Math.min(hi,k.md)}dmax=Math.min(k.kd?w*k.kd:hi*k.n,k.dd||Infinity)}
+ else{let a=w*k.k[0],b=w*k.k[1];if(k.dd){a=Math.min(a,k.dd);b=Math.min(b,k.dd)}lo=a/k.div;hi=b/k.div;if(k.md){lo=Math.min(lo,k.md);hi=Math.min(hi,k.md)}dmax=Math.min(b,(k.md||Infinity)*k.div)}
+ const dec=hi<10?2:0;let main=rng(lo,hi,dec)+' mg',sub=[],dl=fmt(dmax,dec)+' mg';
+ if(p.mg){
+  let a=lo/p.mg,b=hi/p.mg,cap='';
+  if(gm>0&&p.mxg){const lim=p.mxg/gm;if(b>lim){b=lim;a=Math.min(a,lim);hi=b*p.mg;lo=a*p.mg;cap=`Limitado a ${p.mxg} gotas por dose pela bula.`;if(k.n)dmax=Math.min(dmax,hi*k.n)}}
+  main=rng(a,b,1)+' mL';dl=fmt(dmax,dec)+' mg = '+fmt(dmax/p.mg,1)+' mL';
+  sub.push(gm>0?rng(a,b,1)+' mL ('+rng(lo,hi,dec)+' mg)':rng(lo,hi,dec)+' mg');
+  if(gm>0){const ga=Math.round(a*gm),gb=Math.round(b*gm);main=(ga===gb?ga:ga+' a '+gb)+' gotas';dl+=' = '+Math.round(dmax/p.mg*gm)+' gotas';if(cap)sub.push(cap)}
+ }else if(p.u){const ua=lo/p.u,ub=hi/p.u;sub.push('≈ '+rng(ua,ub,2)+' unidade(s) de '+esc(p.n)+'. Fracionar só se o comprimido permitir.')}
+ let h=`<div class="big">${main}</div><p class="s">por dose, ${esc(k.f)}</p>${sub.map(s=>`<p class="s">${s}</p>`).join('')}<p class="s"><b>Máximo diário:</b> ${dl}</p>`;
+ if(k.note)h+=`<p class="note">${esc(k.note)}</p>`;
+ if(w>=40)h+=`<p class="note">Com 40 kg ou mais, conferir se a dose de adulto se aplica.</p>`;
+ return h;
+}
+function upd(){if(!cur)return;const w=num($('#cw').value),g=num(($('#cg')||{}).value||'');st.w=$('#cw').value;save();$('#cout').innerHTML=calcOut(cur,w,g)}
+
+/* ficha */
+const tagsOf=it=>[it.id,...(it.t||[])];
+const IT=D.map(d=>({id:d.id,n:d.n,t:d.t})).concat(X);
+function rulesFor(id){
+ const me=IT.find(i=>i.id===id),tg=tagsOf(me),out=[];
+ R.forEach(r=>{[[r[0],r[1]],[r[1],r[0]]].forEach(([a,b])=>{if(tg.includes(a)){const others=IT.filter(i=>i.id!==id&&tagsOf(i).includes(b)).map(i=>i.n);if(others.length&&!out.some(o=>o.r===r))out.push({r,others})}})});
+ return out.sort((x,y)=>x.r[2]-y.r[2]);
+}
+function mkt(id){const l=CM[id]||[];if(!l.length)return '';const b=[...new Set(l.flatMap(x=>x.b.split(', ')))].slice(0,12),a=[...new Set(l.flatMap(x=>x.a))].slice(0,14);return `<div class="card" style="margin-top:14px"><h3>No mercado (CMED 12/2026)</h3><p class="sm"><b>Marcas:</b> ${esc(b.join(', '))}</p><ul class="al sm">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+const rxOf=c=>{const s=SS.find(x=>norm(c.n).includes(norm(x[0])));if(s){const l=LS.find(y=>y.k===s[1]);return l?`${l.k}: ${l.r}, validade ${l.v}`:''}return c.t==='Tarja preta'?'Tarja preta: controlado da Portaria 344 (confira a lista)':c.t.includes('restrição')?'Venda com retenção de receita':''};
+const pos=c=>{const p=c.p;if(p&&typeof p==='object')return `<dl class="kv"><dt>Adulto</dt><dd>${esc(p.a)}</dd><dt>Máxima</dt><dd><b>${esc(p.m)}</b></dd><dt>Criança</dt><dd>${esc(p.k)}</dd></dl><p class="sm mute">Escrita de memória a partir de referências usuais. Confira na bula antes de orientar.</p>`;if(p==='E')return '<p>Uso especializado ou injetável de protocolo: a dose é definida pelo prescritor ou pelo protocolo clínico. Dispense conforme a prescrição.</p>';return c.h?'<p>Uso hospitalar: dose conforme prescrição e protocolo da instituição.</p>':'<p>Sem posologia de referência neste app. Use a prescrição e a bula.</p>'};
+function renderCmed(c){
+ cur=null;st.hist=[c.i,...st.hist.filter(x=>x!==c.i)].slice(0,30);save();
+ const fav=st.fav.includes(c.i),rx=rxOf(c),conc=c.a.map(x=>{const m=x.match(/([\d.]+(?:,\d+)?)\s*mg\/mL/);return m?{n:x,mg:num(m[1].replace(/\./g,''))}:null}).filter(Boolean);
+ const q=encodeURIComponent(c.n.split(' + ')[0].split(' ').filter(w=>w.length>3&&!/^(Cloridrato|Maleato|Sulfato|Fosfato|Acetato|Besilato|Mesilato|Succinato|Citrato|Bromidrato|Tartarato|Hemitartarato|Dicloridrato|Bissulfato|Fumarato)$/.test(w)).join(' ')||c.n);
+ $('#v-ficha').innerHTML=`<button class="back" data-back>‹ Voltar</button>
+ <div class="fh"><div><h1>${esc(c.n)}</h1><p class="mute" style="margin:6px 0 0">${esc(c.b)}</p></div><button class="star${fav?' on':''}" id="star" data-sid="${c.i}" aria-pressed="${fav}" aria-label="Favoritar">${fav?'★':'☆'}</button></div>
+ <div class="badges"><span class="tag">${esc(c.c)}</span>${c.t?`<span class="tag">${esc(c.t)}</span>`:''}${c.h?'<span class="tag">Uso hospitalar</span>':''}${rx?`<span class="tag ${rxClass(rx)}">${esc(rx)}</span>`:''}</div>
+ <div class="fwrap"><div>${conc.length?`<div class="calc"><div class="cin"><div><label for="xw">Peso (kg)</label><input id="xw" inputmode="decimal" value="${esc(st.w||'')}"></div><div><label for="xk">Dose prescrita (mg/kg)</label><input id="xk" inputmode="decimal" placeholder="da prescrição"></div></div>
+ <div class="pres">${conc.slice(0,8).map((p,i)=>`<button data-xp="${p.mg}" class="${i?'':'on'}">${esc(p.n)}</button>`).join('')}</div>
+ <div class="cin"><div><label for="xg">Gotas por mL</label><input id="xg" inputmode="decimal" placeholder="ver bula"></div><div></div></div><div class="out" id="xout"><p class="s">Informe peso e dose prescrita.</p></div></div>`:''}
+ <div class="card" style="margin-top:${conc.length?'14px':'0'}"><h3>Posologia de referência <span class="tag" style="margin-left:auto;color:var(--warn)">Não conferida em bula</span></h3>${pos(c)}<p class="sm"><a href="https://consultas.anvisa.gov.br/#/bulario/q/?nomeProduto=${q}" target="_blank" rel="noopener">Conferir no Bulário Eletrônico da Anvisa</a></p></div></div>
+ <div><div class="card"><h3>Apresentações no mercado (CMED 12/2026)</h3><ul class="al sm">${c.a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></div>
+ <p class="disc">Dados de mercado da lista CMED de 09/12/2026. Posologia de referência não conferida em bula: confira sempre a bula e a prescrição.</p>`;
+ window._xc=conc[0]?conc[0].mg:0;xupd();window.scrollTo(0,0);
+}
+function xupd(){const o=$('#xout');if(!o)return;const w=num($('#xw').value),k=num($('#xk').value),g=num($('#xg').value),c=window._xc;if(!(w>0&&k>0)){o.innerHTML='<p class="s">Informe peso e dose prescrita.</p>';return}const mg=w*k,ml=mg/c;o.innerHTML=`<div class="big">${g>0?Math.round(ml*g)+' gotas':fmt(ml,1)+' mL'}</div><p class="s">${fmt(mg,1)} mg por dose = ${fmt(ml,2)} mL${g>0?' = '+Math.round(ml*g)+' gotas':''}</p><p class="note">Cálculo com a dose da prescrição. Confira a dose máxima na bula.</p>`}
+function renderFicha(id){
+ if(id.startsWith('c-')){const c=C.find(x=>x.i===id);if(c)return renderCmed(c)}
+ const d=byId(id);if(!d){location.hash='buscar';return}
+ cur=d;pi=Math.max(0,d.ap.findIndex(p=>p.mg>0||p.u));
+ st.hist=[id,...st.hist.filter(x=>x!==id)].slice(0,30);save();
+ const fav=st.fav.includes(id),k=d.pd&&d.pd.k;
+ const ix=rulesFor(id);
+ let calc='';
+ if(k&&k.t==='age')calc=`<div class="calc"><h2 style="color:#fff">Dose por idade</h2><table class="at">${k.rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table></div>`;
+ else if(k){const p=d.ap[pi];calc=`<div class="calc"><div class="cin"><div><label for="cw">Peso da criança (kg)</label><input id="cw" inputmode="decimal" value="${esc(st.w||'')}" placeholder="kg"></div><div ${k.t==='band'||k.t==='vol'||!p.mg?'hidden':''} id="cgw"><label for="cg">Gotas por mL</label><input id="cg" inputmode="decimal" value="${p.g||''}" placeholder="ver bula"></div></div>
+ ${k.t==='vol'?'':`<div class="pres" role="group" aria-label="Apresentação">${d.ap.map((p,i)=>(p.mg||p.u)?`<button data-p="${i}" class="${i===pi?'on':''}">${esc(p.n)}</button>`:'').join('')}</div>`}
+ <div class="out" id="cout"></div></div>`}
+ $('#v-ficha').innerHTML=`<button class="back" data-back>‹ Voltar</button>
+ <div class="fh"><div><h1>${esc(d.n)}</h1><p class="mute" style="margin:6px 0 0">${esc(d.b)}</p></div><button class="star${fav?' on':''}" id="star" aria-pressed="${fav}" aria-label="Favoritar">${fav?'★':'☆'}</button></div>
+ <div class="badges"><span class="tag">${esc(d.c)}</span>${d.rx?`<span class="tag ${rxClass(d.rx)}">${esc(d.rx)}</span>`:''}</div>
+ <div class="fwrap"><div>${calc||`<div class="card"><h3>Sem cálculo pediátrico</h3><p class="mute">Uso adulto. Para outro esquema, use a calculadora livre em Mais.</p></div>`}</div>
+ <div><div class="grid2" style="margin-top:${calc?'0':'0'}">
+ <div class="card"><h3><span class="dot"></span>Adulto</h3><dl class="kv"><dt>Dose</dt><dd>${esc(d.ad.d)}</dd><dt>Máxima</dt><dd><b>${esc(d.ad.mx)}</b></dd></dl></div>
+ <div class="card"><h3><span class="dot" style="background:var(--am)"></span>Criança</h3>${d.pd?`<dl class="kv"><dt>Dose</dt><dd>${esc(d.pd.d)}</dd>${d.pd.mx?`<dt>Máxima</dt><dd><b>${esc(d.pd.mx)}</b></dd>`:''}${d.pd.min?`<dt>Atenção</dt><dd>${esc(d.pd.min)}</dd>`:''}</dl>`:'<p class="mute">Sem uso pediátrico de rotina.</p>'}</div>
+ </div>
+ <div class="card" style="margin-top:14px"><h3>Indicação e apresentações</h3><p>${esc(d.ind)}</p><ul class="al">${d.ap.map(p=>`<li>${esc(p.n)}${p.g?` · ${p.g} gotas/mL, 1 gota ≈ ${fmt(p.mg/p.g,2)} mg`:''}</li>`).join('')}</ul>${d.ap.some(p=>p.g)?'<p class="sm mute">Gotas por mL variam entre fabricantes: confira na bula do produto.</p>':''}</div>
+ ${mkt(d.id)}${d.al&&d.al.length?`<div class="card" style="margin-top:14px"><h3>Alertas</h3><ul class="al">${d.al.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}
+ ${ix.length?`<div class="card" style="margin-top:14px"><h3>Interações relevantes</h3>${ix.map(o=>`<div class="ix"><span class="tag" style="color:${o.r[2]<2?'var(--bad)':o.r[2]<3?'var(--warn)':'var(--ok)'}">${SV[o.r[2]]}</span><div><b>${esc(o.others.slice(0,4).join(', '))}${o.others.length>4?'...':''}</b><br><span class="sm">${esc(o.r[3])}</span></div></div>`).join('')}<p><button class="btn ghost" data-ix="${d.id}">Abrir no verificador</button></p></div>`:''}
+ </div></div>
+ <p class="disc">Doses de referência para adultos e crianças saudáveis. Ajustar em insuficiência renal ou hepática, idosos e gestantes. Prescrição e bula do fabricante prevalecem.</p>`;
+ if(k&&k.t!=='age')upd();
+ window.scrollTo(0,0);
+}
+
+/* interações */
+let sel=[];
+function renderInter(){
+ $('#isel').innerHTML=sel.map(id=>{const i=IT.find(x=>x.id===id);return `<button class="chip on" data-rm="${id}" aria-label="Remover ${esc(i.n)}">${esc(i.n)} ✕</button>`}).join('');
+ const hits=[];
+ for(let a=0;a<sel.length;a++)for(let b=a+1;b<sel.length;b++){
+  const A=IT.find(i=>i.id===sel[a]),B=IT.find(i=>i.id===sel[b]),ta=tagsOf(A),tb=tagsOf(B);
+  R.forEach(r=>{if((ta.includes(r[0])&&tb.includes(r[1]))||(ta.includes(r[1])&&tb.includes(r[0])))hits.push({A,B,r})});
+ }
+ hits.sort((x,y)=>x.r[2]-y.r[2]);
+ $('#ires').innerHTML=sel.length<2?'<p class="empty">Adicione pelo menos dois itens. Ex.: varfarina e ibuprofeno.</p>':hits.length?hits.map(h=>`<div class="ir s${h.r[2]}"><div class="sev">${SV[h.r[2]]}</div><b>${esc(h.A.n)} + ${esc(h.B.n)}</b><p><b>Efeito:</b> ${esc(h.r[3])}</p><p><b>Mecanismo:</b> ${esc(h.r[4])}</p><p><b>Conduta:</b> ${esc(h.r[5])}</p></div>`).join(''):'<p class="empty">Nenhuma interação desta lista entre os itens escolhidos.</p>';
+}
+function renderSug(){
+ const q=norm($('#iq').value.trim());
+ $('#isug').innerHTML=q?IT.filter(i=>!sel.includes(i.id)&&norm(i.n).includes(q)).slice(0,6).map(i=>`<li><button data-add="${i.id}">${esc(i.n)}</button></li>`).join(''):'';
+}
+
+/* controlados */
+let lf='';
+$('#cfil').innerHTML=['Todas',...LS.map(l=>l.k)].map(k=>`<button class="chip${k==='Todas'?' on':''}" data-l="${k}">${k}</button>`).join('');
+function renderLists(){
+ $('#lists').innerHTML=LS.filter(l=>!lf||l.k===lf).map(l=>`<article class="lc${lf===l.k?' hit':''}"><header><span class="sw" style="background:${l.sw}"></span><div><b>${esc(l.k)}</b><small>${esc(l.n)}</small></div></header><dl class="kv"><dt>Receituário</dt><dd><b>${esc(l.r)}</b></dd><dt>Validade</dt><dd><b>${esc(l.v)}</b></dd><dt>Quantidade</dt><dd>${esc(l.q)}</dd><dt>Injetáveis</dt><dd>${esc(l.i)}</dd><dt>Exemplos</dt><dd>${esc(l.e)}</dd>${l.o?`<dt>Atenção</dt><dd>${esc(l.o)}</dd>`:''}</dl></article>`).join('');
+}
+function renderCq(){
+ const q=norm($('#cq').value.trim());
+ $('#cres').innerHTML=q?(SS.filter(s=>norm(s[0]).includes(q)).slice(0,8).map(s=>{const l=LS.find(x=>x.k===s[1]);return `<li><button class="row" data-l="${s[1]}"><span><b>${esc(s[0][0].toUpperCase()+s[0].slice(1))}</b><small>${esc(l.r)} · validade ${esc(l.v)}</small></span><span class="tag">${esc(s[1])}</span></button></li>`}).join('')||'<li class="empty">Substância fora da amostra. Consulte a lista vigente da Portaria 344.</li>'):'';
+}
+$('#chk').innerHTML=CK.map((c,i)=>`<li><label><input type="checkbox" id="ck${i}"><span>${esc(c)}</span></label></li>`).join('');
+$('#sncr').innerHTML=SN.map(s=>`<li>${esc(s)}</li>`).join('');
+
+/* estudo */
+let qi=0,sc=0,ans=-1;
+function renderQuiz(){
+ if(qi>=Q.length){$('#quiz').innerHTML=`<div class="qz"><h2>Você acertou ${sc} de ${Q.length}.</h2><p class="mute">${sc>=8?'Ótimo domínio do balcão.':'Revise as explicações e tente de novo.'}</p><button class="btn" id="qr">Recomeçar</button></div>`;return}
+ const x=Q[qi];
+ $('#quiz').innerHTML=`<div class="qz"><div class="bar"><i style="width:${qi/Q.length*100}%"></i></div><p class="sm mute" style="margin:10px 0 0">Questão ${qi+1} de ${Q.length} · acertos ${sc}</p><h2>${esc(x.q)}</h2>${x.o.map((o,i)=>`<button class="opt${ans>=0?(i===x.a?' ok':i===ans?' no':''):''}" data-o="${i}" ${ans>=0?'disabled':''}>${esc(o)}</button>`).join('')}${ans>=0?`<p><b>${ans===x.a?'Correto.':'Não foi dessa vez.'}</b> ${esc(x.e)}</p><button class="btn" id="qn">Próxima</button>`:''}</div>`;
+}
+
+/* mais */
+function renderMais(){
+ const f=st.fav.map(byId).filter(Boolean),h=st.hist.map(byId).filter(Boolean);
+ $('#favs').innerHTML=f.length?f.map(rowHTML).join(''):'<li class="empty">Toque na estrela de uma ficha para salvar aqui.</li>';
+ $('#hist').innerHTML=h.length?h.slice(0,12).map(rowHTML).join(''):'<li class="empty">Nenhuma consulta ainda.</li>';
+}
+$('#alarm').innerHTML=AL.map(a=>`<li>${esc(a)}</li>`).join('');
+$('#ask').innerHTML=AK.map(a=>`<li>${esc(a)}</li>`).join('');
+$('#src').innerHTML=SRC.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('');
+function freeCalc(){
+ const [w,k,c,g,n,m]=['#f1','#f2','#f3','#f4','#f5','#f6'].map(s=>num($(s).value));
+ if(!(w>0&&k>0)){$('#fout').textContent='Preencha peso e dose.';return}
+ let mg=w*k,cap='';if(m>0&&mg>m){mg=m;cap=' (limitado pela dose máxima)'}
+ let h=`<b>${fmt(mg,2)} mg</b> por dose${cap}`;
+ if(c>0){const ml=mg/c;h+=`<br><b>${fmt(ml,2)} mL</b> por dose`;if(g>0)h+=`<br><b>${Math.round(ml*g)} gotas</b> por dose`}
+ if(n>0){h+=`<br>Total diário: ${fmt(mg*n,1)} mg`+(c>0?` = ${fmt(mg*n/c,1)} mL`:'')}
+ $('#fout').innerHTML=h;
+}
+
+/* rotas */
+const VIEWS={buscar:'v-buscar',interacoes:'v-inter',controlados:'v-contr',estudo:'v-estudo',mais:'v-mais'};
+function route(){
+ const h=(location.hash||'#buscar').slice(1);
+ document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+ let nav=h;
+ if(h.startsWith('d-')){renderFicha(h.slice(2));$('#v-ficha').classList.add('on');nav='buscar'}
+ else{const v=VIEWS[h]||'v-buscar';$('#'+v).classList.add('on');cur=null;
+  if(v==='v-buscar')renderSearch();if(v==='v-inter')renderInter();if(v==='v-contr'){renderLists();renderCq()}if(v==='v-estudo')renderQuiz();if(v==='v-mais')renderMais()}
+ document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===nav));
+}
+
+/* eventos */
+$('#q').addEventListener('input',renderSearch);
+$('#iq').addEventListener('input',renderSug);
+$('#cq').addEventListener('input',renderCq);
+['#f1','#f2','#f3','#f4','#f5','#f6'].forEach(s=>$(s).addEventListener('input',freeCalc));
+document.addEventListener('input',e=>{if(e.target.id==='cw'||e.target.id==='cg')upd();if(['xw','xk','xg'].includes(e.target.id)){if(e.target.id==='xw'){st.w=e.target.value;save()}xupd()}});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,a');if(!t)return;
+ if(t.dataset.go){location.hash='d-'+t.dataset.go;return}
+ if(t.dataset.c!==undefined){cf=t.dataset.c==='Todos'?'':t.dataset.c;document.querySelectorAll('#cls .chip').forEach(c=>c.classList.toggle('on',c===t));renderSearch();return}
+ if(t.hasAttribute('data-back')){history.length>1?history.back():location.hash='buscar';return}
+ if(t.dataset.xp){window._xc=+t.dataset.xp;document.querySelectorAll('.pres button').forEach(b=>b.classList.toggle('on',b===t));xupd();return}
+ if(t.id==='star'&&t.dataset.sid){const id=t.dataset.sid,i=st.fav.indexOf(id);i>=0?st.fav.splice(i,1):st.fav.unshift(id);save();const on=st.fav.includes(id);t.classList.toggle('on',on);t.textContent=on?'★':'☆';t.setAttribute('aria-pressed',on);return}
+ if(t.id==='star'&&cur){const i=st.fav.indexOf(cur.id);i>=0?st.fav.splice(i,1):st.fav.unshift(cur.id);save();const on=st.fav.includes(cur.id);t.classList.toggle('on',on);t.textContent=on?'★':'☆';t.setAttribute('aria-pressed',on);return}
+ if(t.dataset.p!==undefined&&cur){pi=+t.dataset.p;document.querySelectorAll('.pres button').forEach(b=>b.classList.toggle('on',b===t));const p=cur.ap[pi],gw=$('#cgw');if(gw){gw.hidden=!p.mg||cur.pd.k.t==='band';$('#cg').value=p.g||''}upd();return}
+ if(t.dataset.ix){sel=[t.dataset.ix];location.hash='interacoes';return}
+ if(t.dataset.add){sel.push(t.dataset.add);$('#iq').value='';renderSug();renderInter();$('#iq').focus();return}
+ if(t.dataset.rm){sel=sel.filter(x=>x!==t.dataset.rm);renderInter();return}
+ if(t.dataset.l!==undefined){lf=t.dataset.l==='Todas'?'':t.dataset.l;document.querySelectorAll('#cfil .chip').forEach(c=>c.classList.toggle('on',c.dataset.l===(lf||'Todas')));renderLists();if(t.closest('#cres')){$('#lists').scrollIntoView({behavior:'smooth',block:'start'})}return}
+ if(t.id==='chkx'){document.querySelectorAll('#chk input').forEach(i=>i.checked=false);return}
+ if(t.dataset.o!==undefined&&ans<0){ans=+t.dataset.o;if(ans===Q[qi].a)sc++;renderQuiz();return}
+ if(t.id==='qn'){qi++;ans=-1;renderQuiz();return}
+ if(t.id==='qr'){qi=0;sc=0;ans=-1;renderQuiz();return}
+ if(t.id==='hx'){st.hist=[];save();renderMais();return}
+});
+window.addEventListener('hashchange',route);
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+route();
+}
+</script>
+</body>
+</html>
