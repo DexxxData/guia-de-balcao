@@ -10,7 +10,12 @@ App web instalável (PWA) de consulta rápida para o balcão da farmácia.
 
 **App:** https://dexxxdata.github.io/guia-de-balcao/
 
-## Instalar no Android (Brave)
+## Baixar o APK (Android)
+**[Baixar guia-de-balcao.apk](https://github.com/DexxxData/guia-de-balcao/releases/latest/download/guia-de-balcao.apk)**
+
+Abra o link no Brave do celular, baixe e toque no arquivo para instalar. Se o Android pedir, permita "Instalar apps desconhecidos" para o Brave. O APK é gerado automaticamente pelo GitHub Actions a cada atualização do app.
+
+## Instalar como app web (Brave)
 Abra o link do app no Brave e toque no botão "Instalar" no topo do app. Se ele não aparecer, use o menu ⋮ e depois "Adicionar à tela inicial".
 
 ## Aviso
